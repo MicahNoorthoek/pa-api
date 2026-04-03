@@ -1,0 +1,143 @@
+@model DashboardViewModel
+
+<div class="stats-grid">
+    <div class="stat-card"><span>Incoming</span><strong>@Model.Stats.IncomingCount</strong></div>
+    <div class="stat-card"><span>Outbound</span><strong>@Model.Stats.OutboundCount</strong></div>
+    <div class="stat-card"><span>Balances</span><strong>@Model.Stats.BalanceCount</strong></div>
+    <div class="stat-card"><span>Tracked Locations</span><strong>@Model.Stats.LocationCount</strong></div>
+</div>
+
+<form method="get" class="filter-panel">
+    <div class="filter-grid">
+        <div>
+            <label>Category</label>
+            <select name="Category">
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category" selected="@(category == Model.SelectedCategory)">@category</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Search</label>
+            <input type="text" name="SearchText" value="@Model.SearchText" placeholder="part, document, reference, message..." />
+        </div>
+        <div>
+            <label>Part Number</label>
+            <input type="text" name="PartNumber" value="@Model.PartNumber" />
+        </div>
+        <div>
+            <label>Plant</label>
+            <select name="Plant">
+                <option value="">All</option>
+                @foreach (var plant in Model.Plants)
+                {
+                    <option value="@plant" selected="@(plant == Model.Plant)">@plant</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Start Date</label>
+            <input type="date" name="StartDate" value="@Model.StartDate" />
+        </div>
+        <div>
+            <label>End Date</label>
+            <input type="date" name="EndDate" value="@Model.EndDate" />
+        </div>
+    </div>
+    <div class="button-row">
+        <button type="submit">Search</button>
+        <a class="secondary" href="/">Reset</a>
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="error-box">@Model.ErrorMessage</div>
+}
+
+<div class="dashboard-grid">
+    <section class="panel panel-main">
+        <div class="panel-header">
+            <h2>@Model.SelectedCategory Results</h2>
+            <span>@Model.QueryResults.Count rows</span>
+        </div>
+        @if (Model.QueryResults.Count == 0)
+        {
+            <p>No results found.</p>
+        }
+        else
+        {
+            var columns = Model.QueryResults.First().Keys.ToList();
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            @foreach (var column in columns)
+                            {
+                                <th>@column</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.QueryResults)
+                        {
+                            <tr>
+                                @foreach (var column in columns)
+                                {
+                                    <td>@(row[column]?.ToString())</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <aside class="panel-stack">
+        <section class="panel">
+            <div class="panel-header"><h2>Integration Health</h2></div>
+            <dl class="health-list">
+                <dt>Import status</dt><dd>@Model.Health.DailyImportStatus</dd>
+                <dt>Export status</dt><dd>@Model.Health.DailyExportStatus</dd>
+                <dt>Last import</dt><dd>@(Model.Health.LastImportAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "n/a")</dd>
+                <dt>Last export</dt><dd>@(Model.Health.LastExportAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "n/a")</dd>
+                <dt>Latest MSEG date</dt><dd>@(Model.Health.LatestMsegDate?.ToString("yyyy-MM-dd") ?? "n/a")</dd>
+                <dt>Feed errors</dt><dd>@Model.Health.TotalFeedErrors</dd>
+                <dt>Pending raw rows</dt><dd>@Model.Health.PendingRawRows</dd>
+            </dl>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header"><h2>Latest Balances</h2></div>
+            <div class="table-wrap small">
+                <table>
+                    <thead>
+                        <tr><th>Part</th><th>Balance</th><th>Date</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in Model.Balances)
+                    {
+                        <tr>
+                            <td>@item.PartNumber</td>
+                            <td>@item.BalanceQuantity</td>
+                            <td>@(item.BalanceDay?.ToString("yyyy-MM-dd") ?? "")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header"><h2>Tracked Locations</h2></div>
+            <ul class="location-list">
+            @foreach (var location in Model.TrackedLocations)
+            {
+                <li><strong>@location.Plant / @location.StorageLocation</strong><span>@location.LocationType</span><small>@location.Description</small></li>
+            }
+            </ul>
+        </section>
+    </aside>
+</div>
